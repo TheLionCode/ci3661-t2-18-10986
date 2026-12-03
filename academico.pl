@@ -46,30 +46,34 @@ requisitos(ci2525, [ma1111]).
 
 % ------------------------------------------------- Problema 2
 
-% profesor_de(P, E): P dicta una materia que E cursa.
-profesor_de(P, E) :-
-    dicta(P, M),
-    cursa(E, M).
+% profesor_de(?Profesor, ?Estudiante): Profesor le da o le dio clase a Estudiante en alguna materia.
+profesor_de(Profesor, Estudiante) :-
+    dicta(Profesor, Materia),
+    cursa(Estudiante, Materia).
 
-% aprobado(E, M): E tiene en M una nota mayor que 50.
-aprobado(E, M) :-
-    nota(E, M, N),
-    N > 50.
+% aprobado(?Estudiante, ?Materia): Estudiante tiene en Materia una nota de 50 o más.
+aprobado(Estudiante, Materia) :-
+    nota(Estudiante, Materia, Nota),
+    Nota >= 50.
 
-% aplazado(E): E tiene alguna nota menor que 50.
-aplazado(E) :-
-    nota(E, _, N),
-    N < 50.
+% aplazado(?Estudiante): Estudiante tiene una nota menor que 50 en alguna materia.
+aplazado(Estudiante) :-
+    nota(Estudiante, _, Nota),
+    Nota < 50.
 
-% aprobo_todas(E, Ms): si no queda ninguna materia, listo; si no, aprueba la primera y sigue.
+% aprobo_todas(?Estudiante, +Materias): Estudiante aprobó todas las materias de la lista.
 aprobo_todas(_, []).
-aprobo_todas(E, [M|R]) :-
-    aprobado(E, M),
-    aprobo_todas(E, R).
+aprobo_todas(Estudiante, [Materia|Resto]) :-
+    aprobado(Estudiante, Materia),
+    aprobo_todas(Estudiante, Resto).
 
-% puede_inscribir(E, M): M tiene requisitos y E aprobo todos.
-puede_inscribir(E, M) :-
-    requisitos(M, L),
-    aprobo_todas(E, L).
+% puede_inscribir(?Estudiante, ?Materia): Materia tiene requisitos y Estudiante los aprobó todos.
+puede_inscribir(Estudiante, Materia) :-
+    requisitos(Materia, Requisitos),
+    aprobo_todas(Estudiante, Requisitos).
 
-% companeros(?E1, ?E2)
+% companeros(?E1, ?E2): E1 y E2 son distintos y cursan o cursaron una misma materia.
+companeros(E1, E2) :-
+    cursa(E1, Materia),
+    cursa(E2, Materia),
+    E1 \== E2.
