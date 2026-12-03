@@ -27,24 +27,35 @@ prela(ci3725, ci4721).
 
 % ------------------------------------------------- tus predicados
 
-% prelacion_total(A, B): A prela a B directo, o prela a X y desde X se llega a B.
+% prelacion_total(?A, ?B): A prela a B directa o indirectamente.
 prelacion_total(A, B) :-
     prela(A, B).
 prelacion_total(A, B) :-
-    prela(A, X),
-    prelacion_total(X, B).
+    prela(A, Intermedia),
+    prelacion_total(Intermedia, B).
 
-% cadena(A, B, C): armo el camino al reves y despues lo volteo.
-cadena(A, B, C) :-
-    armar(A, B, [A], R),
-    reverse(R, C).
+% cadena(?A, ?B, ?Camino): Camino empieza en A, termina en B y cada materia prela a la siguiente.
+cadena(A, B, [A, B]) :-
+    prela(A, B).
+cadena(A, B, [A|Resto]) :-
+    prela(A, Siguiente),
+    cadena(Siguiente, B, Resto).
 
-% armar(A, B, R, S): R es lo que llevo al reves hasta A, S es el camino completo.
-armar(A, A, R, R).
-armar(A, B, R, S) :-
-    prela(A, X),
-    armar(X, B, [X|R], S).
+% no_miembro(+X, +Lista): el átomo X no es elemento de la lista de átomos Lista.
+no_miembro(_, []).
+no_miembro(X, [Cabeza|Resto]) :-
+    X \== Cabeza,
+    no_miembro(X, Resto).
 
-% no_miembro(+X, +Lista)
+% cadena_segura(+A, ?B, ?Camino): Camino es una cadena de A a B que no repite materias.
+cadena_segura(A, B, Camino) :-
+    camino_seguro(A, B, [A], Camino).
 
-% cadena_segura(+A, ?B, ?Camino)
+% camino_seguro(+Actual, +Meta, +Visitados, ?Camino): Camino va de Actual a Meta sin repetir materias. Visitados ya incluye a Actual.
+camino_seguro(Actual, Meta, Visitados, [Actual, Meta]) :-
+    prela(Actual, Meta),
+    no_miembro(Meta, Visitados).
+camino_seguro(Actual, Meta, Visitados, [Actual|Resto]) :-
+    prela(Actual, Siguiente),
+    no_miembro(Siguiente, Visitados),
+    camino_seguro(Siguiente, Meta, [Siguiente|Visitados], Resto).
