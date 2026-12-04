@@ -1,0 +1,177 @@
+Declaración de uso de herramientas de IA
+
+Usé Gemini en el navegador, el Modo IA de la búsqueda de Google y Codeium en el editor. Solo para
+entender el código y la sintaxis, para salir de errores de escritura y para entender los errores que me salían.
+También les pregunté qué hacen git tag entrega y git push --tags y para qué sirven.
+
+1c.
+
+Puse prela(ci4721, ma1111) solo en el intérprete, con assertz, y después lo quité con retract. En prelaciones.pl no quedó.
+
+Mi prelacion_total tiene primero la cláusula directa, prela(A, B), y después la recursiva: prela(A, Intermedia) y
+prelacion_total(Intermedia, B). No guarda las materias ya visitadas.
+
+?- prelacion_total(ma1111, X).
+
+Las primeras respuestas, pidiendo más con ;, fueron:
+
+X = ma1112 ;
+X = ci2525 ;
+X = ci2526 ;
+X = ci2611 ;
+X = ci2527 ;
+X = ci3725 ;
+X = ci4721 ;
+X = ma1111 ;
+X = ma1112 ;
+
+y desde ahí se repite ese bloque. Nunca dice false.
+
+Con X libre, la primera cláusula saca las prelas directas de ma1111, en el orden de los hechos: ma1112 y después
+ci2525. La segunda toma esas mismas materias y vuelve a preguntar desde ahí. Desde ci2525, la directa responde ci2526 y
+ci2611, y recién después se mete por la recursión. Esa recursión sigue por ci2526, que es la primera salida: ci2527,
+ci3725, ci4721, y el hecho nuevo regresa a ma1111. Ahí se abre otra vez la directa y salen ma1112 y ci2525. Por eso se
+repite. Lo que seguiría desde ci2611 hacia ci2612 se queda esperando: el ciclo está en la otra rama y no vuelve.
+
+?- prelacion_total(ci3661, ma1111).
+
+false.
+
+ci3661 no tiene ningún prela(ci3661, _). La directa no unifica y la recursiva falla en prela, antes de llamarse otra
+vez. Desde ci3661 no se llega al ciclo, así que esta sí termina.
+
+Si pongo la cláusula recursiva primero, prelacion_total(ma1111, X) ya no da esa lista. ma1112 se agota enseguida, pero
+después entra por ci2525 y la primera salida es ci2526, que lleva al ciclo. Como intenta recursar antes de responder,
+esa rama baja y no vuelve. SWI termina con stack overflow y no alcanza a dar las respuestas de la cláusula directa.
+prelacion_total(ci3661, ma1111) sigue en false, porque no hay salida desde ci3661.
+
+Si dejo las cláusulas como están y solo cambio el orden de la recursiva, el llamado queda antes que prela(A, Intermedia).
+Intermedia todavía no está ligada. Con el ciclo y también sin él, prelacion_total(ma1111, X) sí empieza a responder.
+Las primeras que anoté fueron ma1112, ci2525, ci2526, ci2611, ci2527, ci2612, ci2613 y ci3641. Si sigo, stack overflow.
+prelacion_total(ci3661, ma1111) ya no da false: la directa falla y la recursiva se llama con la intermedia libre, o sea
+se llama igual otra vez, y también desborda la pila. Pasa sin el ciclo, porque el objetivo recursivo quedó primero.
+
+
+2c.
+
+?- aplazado(kyoko).
+true ;
+true ;
+false.
+
+Dos veces. La regla busca una nota menor que 50, y Kyoko tiene dos: 35 en ma1111 y 48 en ci3725. No hay corte, así que
+cada hecho es una respuesta. No lo tomo como error: aplazado dice que existe alguna nota así, y el ; muestra cada una.
+Sayaka también sale, por el 41 en ci2613. El conjunto sigue siendo kyoko y sayaka.
+
+
+2e.
+
+?- companeros(madoka, homura).
+true ;
+true ;
+false.
+
+Dos veces. La regla busca una materia del primero que también curse el segundo, y al final pide E1 \== E2. Madoka cursa
+ma1111, ci2613 y ci3661, en ese orden. Homura no está en ma1111, pero sí en ci2613 y en ci3661. Una respuesta por materia
+compartida, en ese orden.
+
+Dejé E1 \== E2 al final. Así companeros(mami, mami) falla. En companeros(X, Y) tampoco salen los pares de alguien consigo
+mismo: cursa liga los dos nombres y el \== los bota. Las primeras que vi fueron madoka-kyoko, madoka-homura,
+madoka-sayaka, madoka-homura, madoka-sayaka.
+
+Si lo paso al principio, companeros(mami, mami) también falla, porque ya son los dos mami. Lo que cambia es
+companeros(X, Y). X y Y todavía son variables distintas, entonces X \== Y pasa antes de que cursa las llene. Después las
+dos pueden quedar en el mismo estudiante y eso ya no se vuelve a mirar. Ahí sí aparecieron madoka-madoka y después
+homura-homura, sayaka-sayaka, kyoko-kyoko y mami-mami, junto con los pares de gente distinta. Por eso lo dejé al final:
+ahí los dos ya tienen nombre cuando se comparan.
+
+
+3c.
+
+El modo es si el argumento ya trae un valor o si es una variable para que Prolog la llene. Hay que probar cada predicado
+de cuatro maneras: valor y valor, valor y variable, variable y valor, variable y variable. No es llamar a los dos con la
+misma lista.
+
+D son los dígitos de mi carnet, 18-10986. C es comprimir de D. Ningún dígito se repite al lado del anterior, así que
+todas las cantidades son 1.
+
+D = [1, 8, 1, 0, 9, 8, 6]
+C = [1-1, 8-1, 1-1, 0-1, 9-1, 8-1, 6-1]
+
+comprimir va de la lista a la comprimida. expandir va al revés. Por eso no hice expandir(D, A): D no es una lista de
+pares, y esa llamada no es ninguno de los cuatro modos.
+
+comprimir, los dos con valor (+, +):
+
+?- comprimir(D, C).
+true.
+
+Una vez, y con ; da false. D y C ya coinciden con lo que arma racha. Como no hay repetidos seguidos, queda un par por
+dígito. El \== evita partir la racha antes de tiempo.
+
+comprimir, valor y variable (+, -):
+
+?- comprimir(D, X).
+X = [1-1, 8-1, 1-1, 0-1, 9-1, 8-1, 6-1] ;
+false.
+
+D está dado, así que racha cuenta hasta que la lista se acaba y la cláusula de [] cierra.
+
+comprimir, variable y valor (-, +):
+
+?- comprimir(L, C).
+
+No termina. C ya dice el elemento y la cantidad, pero la lista que recibe racha está libre. La primera cláusula la
+unifica con [Elemento|Resto] y suma 1, y puede seguir así. No llega al \== ni al caso de la lista vacía.
+
+comprimir, las dos variables (-, -):
+
+?- comprimir(L, X).
+L = []
+X = []
+
+Eso sale por comprimir([], []). Si pido otra, no termina: entra la recursiva con todo libre y racha se queda en el mismo
+bucle de arriba. SWI desborda la pila.
+
+expandir, los dos con valor (+, +):
+
+?- expandir(C, D).
+true.
+
+Una vez. Cada cantidad es 1, copias pone el elemento y append arma D.
+
+expandir, valor y variable (+, -):
+
+?- expandir(C, L).
+L = [1, 8, 1, 0, 9, 8, 6] ;
+false.
+
+Las cantidades ya son números, Cantidad > 0 pasa y copias sabe cuántos poner.
+
+expandir, variable y valor (-, +):
+
+?- expandir(Z, D).
+
+instantiation_error en Cantidad > 0. D no es [], así que no usa la cláusula vacía. En la otra, Cantidad todavía no tiene
+número y > no puede compararla. Ni llega a mirar la lista.
+
+expandir, las dos variables (-, -):
+
+?- expandir(A, B).
+A = []
+B = []
+
+Otra vez sale primero la cláusula vacía. Al pedir otra, el mismo instantiation_error, porque Cantidad sigue libre.
+
+Un solo predicado que ande bien en (+, -) y en (-, +), con lo que escribí, no. comprimir necesita la lista para contar.
+expandir necesita la cantidad antes de armar la lista. Para que uno solo sirviera en los dos modos tendría que mirar cuál
+argumento ya viene dado: si es la lista, contar como racha; si es el par, copiar esa cantidad, y no hacer > hasta tener
+el número. Si > agarra una cantidad libre, SWI no dice false: tira instantiation_error. Si racha desarma una lista libre,
+no termina. Por eso los dejé separados. Juntarlos sería elegir el caso según el argumento, o sea estos dos procedimientos
+con el mismo nombre.
+
+
+Las mismas herramientas las usé solo para leer, no para escribir estas respuestas. Si una consulta no terminaba o al
+cargar salía un aviso, le pasaba el mensaje y el pedazo de regla a Gemini o al modo IA, y con Codeium releía el predicado
+abierto. git tag entrega y git push --tags los miré al final, para etiquetar el commit que se califica y subir la
+etiqueta: el push de los commits no la manda.
